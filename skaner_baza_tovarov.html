@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сканер и база товаров</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение библиотеки html5-qrcode для надежного сканирования штрих-кодов на iOS и Android -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- Настройки мобильного веб-приложения (PWA) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Сканер База">
+    <meta name="theme-color" content="#4f46e5">
+    <link id="pwaManifest" rel="manifest" href="blob:null/6c5d104f-cbf5-4077-a86e-4eaf3406525d">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Cpath d='M25 32h8v36h-8zm14 0h4v36h-4zm10 0h10v36H49zm16 0h4v36h-4zm8 0h6v36h-6z' fill='white'/%3E%3C/svg%3E">
+    <!-- Шрифт Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Гарантируем размер шрифта >= 16px на мобильных, чтобы iOS Safari не зумил экран при фокусе */
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+        /* Стилизация контейнера камеры html5-qrcode */
+        #reader {
+            width: 100%;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            background-color: #111827;
+        }
+        #reader video {
+            object-fit: cover !important;
+            border-radius: 0.75rem;
+        }
+        /* Скрываем лишние стандартные элементы html5-qrcode, оставляя только видео и рамку */
+        #reader__dashboard_section_csr span,
+        #reader__dashboard_section_swaplink {
+            display: none !important;
+        }
+        /* Анимация вспышки при успешном сканировании */
+        @keyframes scanFlash {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8); }
+            50% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .scan-success-ring {
+            animation: scanFlash 0.6s ease-out;
+        }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.left-1\/2{left:50%}.left-3{left:0.75rem}.right-2\.5{right:0.625rem}.top-0{top:0px}.top-16{top:4rem}.top-3\.5{top:0.875rem}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.max-h-\[90vh\]{max-height:90vh}.min-h-\[220px\]{min-height:220px}.w-11\/12{width:91.666667%}.w-12{width:3rem}.w-2\.5{width:0.625rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-full{width:100%}.max-w-2xl{max-width:42rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-\[-10px\]{--tw-translate-y:-10px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-gray-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(243 244 246 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-l-xl{border-top-left-radius:0.75rem;border-bottom-left-radius:0.75rem}.rounded-r-xl{border-top-right-radius:0.75rem;border-bottom-right-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-y{border-top-width:1px;border-bottom-width:1px}.border-b{border-bottom-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-gray-100{--tw-border-opacity:1;border-color:rgb(243 244 246 / var(--tw-border-opacity, 1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(229 231 235 / var(--tw-border-opacity, 1))}.border-gray-300{--tw-border-opacity:1;border-color:rgb(209 213 219 / var(--tw-border-opacity, 1))}.border-indigo-100{--tw-border-opacity:1;border-color:rgb(224 231 255 / var(--tw-border-opacity, 1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254 / var(--tw-border-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.bg-gray-400{--tw-bg-opacity:1;background-color:rgb(156 163 175 / var(--tw-bg-opacity, 1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.bg-gray-900{--tw-bg-opacity:1;background-color:rgb(17 24 39 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-indigo-500{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-indigo-700{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-20{padding-bottom:5rem}.pb-3{padding-bottom:0.75rem}.pl-3\.5{padding-left:0.875rem}.pl-4{padding-left:1rem}.pl-9{padding-left:2.25rem}.pr-10{padding-right:2.5rem}.pr-4{padding-right:1rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-gray-900{--tw-text-opacity:1;color:rgb(17 24 39 / var(--tw-text-opacity, 1))}.text-indigo-200{--tw-text-opacity:1;color:rgb(199 210 254 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-200:hover{--tw-bg-opacity:1;background-color:rgb(229 231 235 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-300:hover{--tw-bg-opacity:1;background-color:rgb(209 213 219 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-400:hover{--tw-bg-opacity:1;background-color:rgb(129 140 248 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-700:hover{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.hover\:bg-red-100:hover{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:text-gray-600:hover{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.hover\:text-gray-700:hover{--tw-text-opacity:1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.hover\:text-red-700:hover{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-indigo-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241 / var(--tw-ring-opacity, 1))}.active\:bg-emerald-200:active{--tw-bg-opacity:1;background-color:rgb(167 243 208 / var(--tw-bg-opacity, 1))}.active\:bg-emerald-800:active{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.active\:bg-gray-300:active{--tw-bg-opacity:1;background-color:rgb(209 213 219 / var(--tw-bg-opacity, 1))}.active\:bg-gray-400:active{--tw-bg-opacity:1;background-color:rgb(156 163 175 / var(--tw-bg-opacity, 1))}.active\:bg-indigo-200:active{--tw-bg-opacity:1;background-color:rgb(199 210 254 / var(--tw-bg-opacity, 1))}.active\:bg-indigo-700:active{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.active\:bg-indigo-800:active{--tw-bg-opacity:1;background-color:rgb(55 48 163 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}}</style></head>
+<body class="text-gray-900 pb-20">
+
+    <!-- Шапка приложения -->
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-7 h-7 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                </svg>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Учёт товаров</h1>
+                    <p class="text-xs text-indigo-200">Автосохранение включено</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="installHelpBtn" class="bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-700 text-white px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition" title="Как установить как приложение">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>На экран</span>
+                </button>
+                <div class="bg-indigo-700 px-3 py-1.5 rounded-xl text-right">
+                    <span class="text-xs text-indigo-200 block">Позиций</span>
+                    <span id="headerTotalCount" class="text-base font-bold leading-none">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Уведомление (Toast) вместо стандартного alert -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 w-11/12 max-w-md pointer-events-none transition-all duration-300 opacity-0 translate-y-[-10px]">
+        <div id="toastBox" class="bg-gray-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <span id="toastIcon">✅</span>
+            <span id="toastMessage">Сообщение</span>
+        </div>
+    </div>
+
+    <main class="max-w-2xl mx-auto px-4 pt-4 space-y-5">
+
+        <!-- БЛОК 1: Сканер штрих-кодов -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-gray-400" id="cameraStatusDot"></span>
+                    Сканер камеры
+                </h2>
+                <div class="flex items-center gap-2">
+                    <!-- Кнопка переключения камеры (задняя/передняя) -->
+                    <button type="button" id="switchCameraBtn" class="hidden p-2.5 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 rounded-xl transition flex items-center gap-1.5 text-sm font-medium" title="Переключить камеру">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span class="hidden sm:inline">Камера</span>
+                    </button>
+                    <!-- Кнопка включения / выключения камеры -->
+                    <button type="button" id="toggleCameraBtn" class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl font-semibold text-sm shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span id="toggleCameraText">Видео</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Альтернативный способ: Сфотографировать штрих-код (работает даже в iframe и без HTTPS) -->
+            <div class="mb-3">
+                <input type="file" id="photoScanInput" accept="image/*" capture="environment" class="hidden">
+                <button type="button" id="photoScanBtn" class="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-800 border border-emerald-200 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Снять фото штрих-кода камерой</span>
+                </button>
+            </div>
+
+            <!-- Область видеопотока -->
+            <div id="scannerWrapper" class="hidden relative">
+                <div id="reader" class="w-full min-h-[220px]"></div>
+                <p class="text-xs text-center text-gray-500 mt-2">
+                    Наведите камеру на штрих-код (EAN-13, EAN-8, Code-128, UPC, QR)
+                </p>
+            </div>
+
+            <!-- Скрытый контейнер для распознавания фото -->
+            <div id="fileReader" class="hidden"></div>
+
+            <!-- Сообщение об ошибке доступа к видеопотоку (например, внутри iframe) -->
+            <div id="cameraErrorBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 space-y-2 mb-2">
+                <p class="font-bold text-sm text-amber-800">⚠️ Браузер заблокировал прямой видеопоток</p>
+                <p id="cameraErrorReason">Это происходит, если страница открыта внутри встроенного предпросмотра или как локальный файл без HTTPS.</p>
+                <p class="font-medium">Что сделать:</p>
+                <ul class="list-disc pl-4 space-y-1">
+                    <li>Нажмите зелёную кнопку <strong>«Снять фото штрих-кода камерой»</strong> выше — она откроет системную камеру телефона и считает код с фото.</li>
+                    <li>Или откройте сайт по прямой ссылке <strong>HTTPS</strong> в Chrome / Safari (нажмите кнопку <strong>«На экран»</strong> вверху, чтобы узнать как сделать иконку приложения).</li>
+                </ul>
+            </div>
+
+            <!-- Заглушка, когда камера выключена -->
+            <div id="cameraPlaceholder" class="bg-gray-50 border-2 border-dashed border-gray-200 rounded-xl py-4 px-4 text-center">
+                <p class="text-xs text-gray-500">Нажмите <strong>«Видео»</strong> для непрерывного сканирования или <strong>«Снять фото»</strong>, если прямой эфир камеры ограничен.</p>
+            </div>
+        </section>
+
+        <!-- БЛОК 2: Форма добавления / редактирования товара -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 id="formTitle" class="text-base font-bold text-gray-800">Карточка товара</h2>
+                <button type="button" id="cancelEditBtn" class="hidden text-xs font-semibold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg">
+                    Отменить редактирование
+                </button>
+            </div>
+
+            <form id="productForm" class="space-y-3.5">
+                <input type="hidden" id="editingId" value="">
+
+                <!-- Код товара (штрих-код) -->
+                <div>
+                    <label for="barcodeInput" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">
+                        Код товара (штрих-код) *
+                    </label>
+                    <div class="relative flex items-center">
+                        <input type="text" id="barcodeInput" required="" placeholder="Например: 4607001234567" autocomplete="off" class="w-full pl-3.5 pr-10 py-3 bg-gray-50 border border-gray-300 rounded-xl text-gray-900 font-mono font-medium focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                        <button type="button" id="clearBarcodeBtn" class="hidden absolute right-2.5 p-1.5 text-gray-400 hover:text-gray-600" title="Очистить код">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Название товара -->
+                <div>
+                    <label for="nameInput" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">
+                        Название товара *
+                    </label>
+                    <input type="text" id="nameInput" required="" placeholder="Например: Молоко 3.2% 1л" autocomplete="off" class="w-full px-3.5 py-3 bg-gray-50 border border-gray-300 rounded-xl text-gray-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                </div>
+
+                <!-- Цена и Количество в одну строку -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="priceInput" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">
+                            Цена (опц.)
+                        </label>
+                        <input type="number" id="priceInput" step="0.01" min="0" inputmode="decimal" placeholder="0.00" class="w-full px-3.5 py-3 bg-gray-50 border border-gray-300 rounded-xl text-gray-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label for="qtyInput" class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">
+                            Количество
+                        </label>
+                        <div class="flex items-center">
+                            <button type="button" id="qtyMinusBtn" class="px-3.5 py-3 bg-gray-200 hover:bg-gray-300 active:bg-gray-400 text-gray-800 font-bold rounded-l-xl transition">−</button>
+                            <input type="number" id="qtyInput" value="1" min="1" step="1" inputmode="numeric" required="" class="w-full text-center py-3 bg-gray-50 border-y border-gray-300 text-gray-900 font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <button type="button" id="qtyPlusBtn" class="px-3.5 py-3 bg-gray-200 hover:bg-gray-300 active:bg-gray-400 text-gray-800 font-bold rounded-r-xl transition">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Кнопка добавления -->
+                <button type="submit" id="submitBtn" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-base rounded-xl shadow-sm transition flex items-center justify-center gap-2 mt-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span id="submitBtnText">Добавить в таблицу</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- БЛОК 3: Экспорт и управление базой -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
+            <h2 class="text-base font-bold text-gray-800">Экспорт базы товаров</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Скачать CSV для Excel -->
+                <button type="button" id="exportCsvBtn" class="py-3 px-4 bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 font-semibold text-sm rounded-xl border border-indigo-200 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Скачать CSV (Excel)</span>
+                </button>
+
+                <!-- Скопировать для Google Таблиц -->
+                <button type="button" id="copyTsvBtn" class="py-3 px-4 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-700 font-semibold text-sm rounded-xl border border-emerald-200 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                    </svg>
+                    <span>Копировать для Google Таблиц</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- БЛОК 4: Живая таблица товаров -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-4 border-b border-gray-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-gray-800">
+                        Список товаров (<span id="tableCountBadge">0</span>)
+                    </h2>
+                    <button type="button" id="clearAllBtn" class="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition">
+                        Очистить всё
+                    </button>
+                </div>
+
+                <!-- Поиск -->
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Поиск по названию или штрих-коду..." class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Контейнер таблицы -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-200">
+                            <th class="py-3 px-3.5 font-semibold">Товар / Код</th>
+                            <th class="py-3 px-2 font-semibold text-right">Цена</th>
+                            <th class="py-3 px-2 font-semibold text-center">Кол-во</th>
+                            <th class="py-3 px-3 font-semibold text-right">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+            </div>
+
+            <!-- Пустое состояние таблицы -->
+            <div id="emptyState" class="py-10 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 text-gray-400 mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-medium text-gray-600">База товаров пока пуста</p>
+                <p class="text-xs text-gray-400 mt-1">Отсканируйте штрих-код или заполните форму выше</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Дубликат штрих-кода -->
+    <div id="duplicateModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <div class="flex items-center gap-3 text-amber-600">
+                <div class="p-2 bg-amber-100 rounded-full">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900">Товар уже есть в базе!</h3>
+            </div>
+            <p class="text-sm text-gray-600" id="duplicateModalText">
+                Штрих-код уже привязан к товару. Что вы хотите сделать?
+            </p>
+            <div class="space-y-2 pt-1">
+                <button type="button" id="dupSumQtyBtn" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition">
+                    Прибавить количество (+<span id="dupAddQtyVal">1</span>) и обновить
+                </button>
+                <button type="button" id="dupOverwriteBtn" class="w-full py-3 px-4 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-sm rounded-xl transition">
+                    Перезаписать данные товара
+                </button>
+                <button type="button" id="dupAddNewBtn" class="w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm rounded-xl transition">
+                    Добавить как отдельную строку
+                </button>
+                <button type="button" id="dupCancelBtn" class="w-full py-2.5 px-4 text-gray-500 hover:text-gray-700 font-medium text-sm">
+                    Отмена
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Подтверждение удаления / очистки -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 id="confirmModalTitle" class="text-lg font-bold text-gray-900">Подтвердите действие</h3>
+            <p id="confirmModalText" class="text-sm text-gray-600">Вы уверены?</p>
+            <div class="flex gap-2.5 pt-2">
+                <button type="button" id="confirmCancelBtn" class="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm rounded-xl transition">
+                    Отмена
+                </button>
+                <button type="button" id="confirmOkBtn" class="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition">
+                    Удалить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Инструкция по установке на телефон как приложение -->
+    <div id="installModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 class="text-lg font-bold text-gray-900">Установить как приложение</h3>
+                <button type="button" id="closeInstallModalBtn" class="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm text-gray-600">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-indigo-900 text-xs">
+                    <strong>Почему не работала камера?</strong><br>
+                    Внутри встроенного окна предпросмотра (iframe) или при открытии файла с памяти телефона браузеры запрещают видеопоток. Чтобы камера работала мгновенно, нужно открыть файл по <strong>HTTPS</strong> и добавить на экран телефона.
+                </div>
+
+                <div>
+                    <p class="font-bold text-gray-800 mb-1">Шаг 1. Бесплатно разместите файл по HTTPS (за 30 секунд):</p>
+                    <p class="text-xs leading-relaxed">
+                        Сохраните этот HTML-файл на телефон/ПК и перетащите его на бесплатный хостинг (например, <strong>tiiny.host</strong>, <strong>netlify.com/drop</strong> или <strong>GitHub Pages</strong>). Вы получите постоянную ссылку вида <code class="bg-gray-100 px-1 rounded">https://vash-magazin.tiiny.site</code>.
+                    </p>
+                </div>
+
+                <div>
+                    <p class="font-bold text-gray-800 mb-1">Шаг 2. Добавьте иконку на рабочий стол телефона:</p>
+                    <ul class="text-xs space-y-1.5 list-disc pl-4">
+                        <li><strong>Android (Chrome):</strong> Откройте вашу ссылку → нажмите <strong>⋮</strong> (три точки справа вверху) → <strong>«Добавить на гл. экран»</strong> (или «Установить приложение»).</li>
+                        <li><strong>iPhone (Safari):</strong> Откройте ссылку в Safari → нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) → <strong>«На экран „Домой“»</strong>.</li>
+                    </ul>
+                </div>
+
+                <!-- Кнопка прямого скачивания этого HTML файла -->
+                <div class="pt-2">
+                    <button type="button" id="downloadSelfHtmlBtn" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        <span>Скачать файл приложения (.html)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Состояние приложения и константы
+         */
+        const STORAGE_KEY = 'shop_barcode_products_v1';
+        let products = []; // Массив товаров: { id, barcode, name, price, qty, updatedAt }
+        let html5QrCode = null;
+        let isScanning = false;
+        let currentFacingMode = 'environment'; // 'environment' (задняя) или 'user' (фронтальная)
+        let lastScannedCode = '';
+        let lastScanTimestamp = 0;
+        let pendingProductData = null; // Временное хранение при разрешении дубликата
+        let confirmCallback = null;
+
+        // DOM элементы
+        const toggleCameraBtn = document.getElementById('toggleCameraBtn');
+        const toggleCameraText = document.getElementById('toggleCameraText');
+        const switchCameraBtn = document.getElementById('switchCameraBtn');
+        const scannerWrapper = document.getElementById('scannerWrapper');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const cameraStatusDot = document.getElementById('cameraStatusDot');
+
+        const productForm = document.getElementById('productForm');
+        const formTitle = document.getElementById('formTitle');
+        const editingIdInput = document.getElementById('editingId');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const barcodeInput = document.getElementById('barcodeInput');
+        const clearBarcodeBtn = document.getElementById('clearBarcodeBtn');
+        const nameInput = document.getElementById('nameInput');
+        const priceInput = document.getElementById('priceInput');
+        const qtyInput = document.getElementById('qtyInput');
+        const submitBtnText = document.getElementById('submitBtnText');
+
+        const productsTableBody = document.getElementById('productsTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const headerTotalCount = document.getElementById('headerTotalCount');
+        const tableCountBadge = document.getElementById('tableCountBadge');
+
+        /**
+         * Инициализация приложения при загрузке страницы
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            initPwaManifest();
+            loadFromStorage();
+            renderTable();
+            setupEventListeners();
+        });
+
+        /**
+         * Генерация динамического Web App Manifest (PWA) для установки на экран телефона
+         */
+        function initPwaManifest() {
+            try {
+                const manifest = {
+                    name: "Сканер и База товаров",
+                    short_name: "Сканер База",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#f3f4f6",
+                    theme_color: "#4f46e5",
+                    icons: [
+                        {
+                            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%234f46e5'/%3E%3Cpath d='M120 150h40v212h-40zm70 0h22v212h-22zm52 0h52v212h-52zm82 0h22v212h-22zm42 0h30v212h-30z' fill='white'/%3E%3C/svg%3E",
+                            sizes: "512x512",
+                            type: "image/svg+xml",
+                            purpose: "any maskable"
+                        }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                document.getElementById('pwaManifest').setAttribute('href', manifestUrl);
+            } catch (e) {
+                console.warn('Не удалось создать PWA манифест:', e);
+            }
+        }
+
+        /**
+         * Вибрация устройства при успешном сканировании
+         */
+        function triggerVibration() {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(100);
+            }
+        }
+
+        /**
+         * Звуковой сигнал (пик) через Web Audio API при успешном считывании кода
+         */
+        let audioCtx = null;
+        function playBeepSound() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1046.5, audioCtx.currentTime); // Чистый высокий тон (C6)
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.14);
+            } catch (e) {
+                console.warn('Звук недоступен:', e);
+            }
+        }
+
+        /**
+         * Показ всплывающего уведомления (Toast)
+         */
+        let toastTimeout = null;
+        function showToast(message, icon = '✅') {
+            const container = document.getElementById('toastContainer');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = message;
+            iconEl.textContent = icon;
+
+            container.classList.remove('opacity-0', 'translate-y-[-10px]');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', 'translate-y-[-10px]');
+            }, 3000);
+        }
+
+        /**
+         * Управление камерой и сканером html5-qrcode
+         */
+        async function startScanner() {
+            const errorBox = document.getElementById('cameraErrorBox');
+            const errorReason = document.getElementById('cameraErrorReason');
+            errorBox.classList.add('hidden');
+
+            // Проверяем, не заблокирован ли доступ средой выполнения (iframe или небезопасный протокол)
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                errorReason.textContent = 'Текущий браузер или окно предпросмотра не поддерживает прямой доступ к видеопотоку (отсутствует HTTPS или заблокировано в iframe).';
+                errorBox.classList.remove('hidden');
+                showToast('Используйте кнопку «Снять фото штрих-кода»', '📷');
+                return;
+            }
+
+            try {
+                if (!html5QrCode) {
+                    // Поддерживаемые форматы штрих-кодов (EAN-13, EAN-8, UPC, Code-128, QR и др.)
+                    const formatsToSupport = [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.CODE_128,
+                        Html5QrcodeSupportedFormats.CODE_39,
+                        Html5QrcodeSupportedFormats.ITF,
+                        Html5QrcodeSupportedFormats.QR_CODE
+                    ];
+                    html5QrCode = new Html5Qrcode("reader", {
+                        formatsToSupport,
+                        verbose: false,
+                        // Включаем нативный аппаратный BarcodeDetector браузера, если он доступен (в разы быстрее)
+                        experimentalFeatures: {
+                            useBarCodeDetectorIfSupported: true
+                        }
+                    });
+                }
+
+                scannerWrapper.classList.remove('hidden');
+                cameraPlaceholder.classList.add('hidden');
+
+                const config = {
+                    fps: 15,
+                    // Сканируем весь кадр целиком (без жёсткой обрезки qrbox), чтобы штрих-коды считывались под любым углом и расстоянием
+                    videoConstraints: {
+                        facingMode: currentFacingMode,
+                        width: { min: 640, ideal: 1280, max: 1920 },
+                        height: { min: 480, ideal: 720, max: 1080 },
+                        focusMode: "continuous"
+                    }
+                };
+
+                await html5QrCode.start(
+                    { facingMode: currentFacingMode },
+                    config,
+                    onScanSuccess,
+                    () => {} // Игнорируем ошибки кадров без штрих-кода
+                );
+
+                isScanning = true;
+                updateCameraUI(true);
+            } catch (err) {
+                console.error('Ошибка запуска камеры:', err);
+                scannerWrapper.classList.add('hidden');
+                cameraPlaceholder.classList.remove('hidden');
+
+                const isInIframe = window.self !== window.top;
+                if (isInIframe) {
+                    errorReason.textContent = 'Вы открыли страницу во встроенном окне чата/предпросмотра (iframe), где политика безопасности запрещает видеокамеру.';
+                } else {
+                    errorReason.textContent = `Ошибка камеры: ${err.message || 'нет разрешения или нет HTTPS'}.`;
+                }
+                errorBox.classList.remove('hidden');
+                showToast('Видео заблокировано. Нажмите «Снять фото»!', '⚠️');
+                isScanning = false;
+                updateCameraUI(false);
+            }
+        }
+
+        /**
+         * Сканирование штрих-кода с фотографии (работает на любом телефоне без HTTPS и внутри iframe)
+         */
+        async function handlePhotoScan(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            showToast('Распознаю штрих-код с фото...', '⏳');
+
+            try {
+                // Останавливаем живое видео, если оно было запущено
+                if (isScanning) {
+                    await stopScanner();
+                }
+
+                const fileScanner = new Html5Qrcode("fileReader", {
+                    formatsToSupport: [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.CODE_128,
+                        Html5QrcodeSupportedFormats.CODE_39,
+                        Html5QrcodeSupportedFormats.QR_CODE
+                    ],
+                    verbose: false
+                });
+
+                const decodedText = await fileScanner.scanFile(file, false);
+                fileScanner.clear();
+                // Сбрасываем таймер анти-дубля, чтобы фото с тем же кодом сработало сразу
+                lastScannedCode = '';
+                onScanSuccess(decodedText);
+            } catch (err) {
+                console.warn('Не удалось найти штрих-код на фото:', err);
+                showToast('Штрих-код не распознан. Снимите ближе и чётче.', '⚠️');
+            } finally {
+                // Очищаем input, чтобы можно было сделать следующее фото
+                event.target.value = '';
+            }
+        }
+
+        async function stopScanner() {
+            if (html5QrCode && isScanning) {
+                try {
+                    await html5QrCode.stop();
+                } catch (err) {
+                    console.warn('Ошибка остановки камеры:', err);
+                }
+            }
+            isScanning = false;
+            scannerWrapper.classList.add('hidden');
+            cameraPlaceholder.classList.remove('hidden');
+            updateCameraUI(false);
+        }
+
+        function updateCameraUI(active) {
+            if (active) {
+                toggleCameraText.textContent = 'Стоп';
+                toggleCameraBtn.classList.replace('bg-indigo-600', 'bg-red-600');
+                toggleCameraBtn.classList.replace('hover:bg-indigo-700', 'hover:bg-red-700');
+                switchCameraBtn.classList.remove('hidden');
+                cameraStatusDot.classList.replace('bg-gray-400', 'bg-emerald-500');
+                cameraStatusDot.classList.add('animate-pulse');
+            } else {
+                toggleCameraText.textContent = 'Видео';
+                toggleCameraBtn.classList.replace('bg-red-600', 'bg-indigo-600');
+                toggleCameraBtn.classList.replace('hover:bg-red-700', 'hover:bg-indigo-700');
+                switchCameraBtn.classList.add('hidden');
+                cameraStatusDot.classList.replace('bg-emerald-500', 'bg-gray-400');
+                cameraStatusDot.classList.remove('animate-pulse');
+            }
+        }
+
+        /**
+         * Обработка успешного считывания штрих-кода
+         */
+        function onScanSuccess(decodedText) {
+            const now = Date.now();
+            // Защита от повторного срабатывания на тот же код в течение 2 секунд
+            if (decodedText === lastScannedCode && (now - lastScanTimestamp) < 2000) {
+                return;
+            }
+            lastScannedCode = decodedText;
+            lastScanTimestamp = now;
+
+            // Обратная связь: звук, вибрация, подсветка
+            playBeepSound();
+            triggerVibration();
+            const readerEl = document.getElementById('reader');
+            readerEl.classList.remove('scan-success-ring');
+            void readerEl.offsetWidth; // Перезапуск анимации
+            readerEl.classList.add('scan-success-ring');
+
+            // Заполняем поле штрих-кода
+            barcodeInput.value = decodedText.trim();
+            toggleClearBarcodeBtn();
+
+            // Проверяем, есть ли товар уже в базе, чтобы подсказать название
+            const existing = products.find(p => p.barcode === decodedText.trim());
+            if (existing && !editingIdInput.value) {
+                showToast(`Код найден в базе: «${existing.name}»`, '🔍');
+                if (!nameInput.value.trim()) {
+                    nameInput.value = existing.name;
+                }
+                if (!priceInput.value && existing.price !== '') {
+                    priceInput.value = existing.price;
+                }
+            } else {
+                showToast(`Отсканировано: ${decodedText}`, '📷');
+            }
+
+            // Переводим фокус на поле «Название товара» для быстрого ввода
+            nameInput.focus();
+        }
+
+        /**
+         * Работа с localStorage
+         */
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    products = JSON.parse(raw);
+                }
+            } catch (e) {
+                console.error('Ошибка чтения localStorage:', e);
+                products = [];
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+            } catch (e) {
+                console.error('Ошибка сохранения в localStorage:', e);
+                showToast('Ошибка сохранения данных в память браузера', '⚠️');
+            }
+        }
+
+        /**
+         * Добавление и редактирование товара
+         */
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const barcode = barcodeInput.value.trim();
+            const name = nameInput.value.trim();
+            const priceRaw = priceInput.value.trim();
+            const price = priceRaw === '' ? '' : parseFloat(priceRaw);
+            const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            const editingId = editingIdInput.value;
+
+            if (!barcode || !name) {
+                showToast('Заполните код и название товара', '⚠️');
+                return;
+            }
+
+            // Если редактируем существующую запись
+            if (editingId) {
+                const index = products.findIndex(p => p.id === editingId);
+                if (index !== -1) {
+                    products[index] = {
+                        ...products[index],
+                        barcode,
+                        name,
+                        price,
+                        qty,
+                        updatedAt: Date.now()
+                    };
+                    saveToStorage();
+                    renderTable();
+                    resetForm();
+                    showToast('Товар обновлён', '✏️');
+                }
+                return;
+            }
+
+            // Проверка на дубликат штрих-кода при добавлении нового товара
+            const existingProduct = products.find(p => p.barcode === barcode);
+            if (existingProduct) {
+                pendingProductData = { barcode, name, price, qty };
+                document.getElementById('duplicateModalText').innerHTML =
+                    `Штрих-код <strong class="font-mono text-gray-900">${escapeHtml(barcode)}</strong> уже есть в таблице:<br>` +
+                    `<span class="font-semibold text-indigo-700">«${escapeHtml(existingProduct.name)}»</span> (в базе: ${existingProduct.qty} шт.).`;
+                document.getElementById('dupAddQtyVal').textContent = qty;
+                document.getElementById('duplicateModal').classList.remove('hidden');
+                return;
+            }
+
+            // Добавление нового товара
+            addNewProductRecord({ barcode, name, price, qty });
+        }
+
+        function addNewProductRecord(data) {
+            const newProduct = {
+                id: 'prod_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                barcode: data.barcode,
+                name: data.name,
+                price: data.price,
+                qty: data.qty,
+                updatedAt: Date.now()
+            };
+            // Добавляем в начало списка, чтобы свежие позиции сразу были видны
+            products.unshift(newProduct);
+            saveToStorage();
+            renderTable();
+            resetForm();
+            showToast('Товар добавлен в таблицу', '✅');
+        }
+
+        function resetForm() {
+            editingIdInput.value = '';
+            barcodeInput.value = '';
+            nameInput.value = '';
+            priceInput.value = '';
+            qtyInput.value = '1';
+            lastScannedCode = '';
+            toggleClearBarcodeBtn();
+
+            formTitle.textContent = 'Карточка товара';
+            submitBtnText.textContent = 'Добавить в таблицу';
+            cancelEditBtn.classList.add('hidden');
+        }
+
+        function startEditProduct(id) {
+            const prod = products.find(p => p.id === id);
+            if (!prod) return;
+
+            editingIdInput.value = prod.id;
+            barcodeInput.value = prod.barcode;
+            nameInput.value = prod.name;
+            priceInput.value = prod.price !== '' ? prod.price : '';
+            qtyInput.value = prod.qty;
+            toggleClearBarcodeBtn();
+
+            formTitle.textContent = 'Редактирование товара';
+            submitBtnText.textContent = 'Сохранить изменения';
+            cancelEditBtn.classList.remove('hidden');
+
+            // Плавный скролл к форме
+            productForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            nameInput.focus();
+        }
+
+        /**
+         * Отрисовка таблицы товаров с учетом поиска
+         */
+        function renderTable() {
+            const query = searchInput.value.trim().toLowerCase();
+            const filtered = products.filter(p =>
+                p.name.toLowerCase().includes(query) ||
+                p.barcode.toLowerCase().includes(query)
+            );
+
+            // Обновляем счетчики
+            headerTotalCount.textContent = products.length;
+            tableCountBadge.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                productsTableBody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            productsTableBody.innerHTML = filtered.map(item => {
+                const formattedPrice = item.price !== '' && item.price !== null
+                    ? Number(item.price).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+                    : '—';
+
+                return `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="py-3 px-3.5">
+                            <div class="font-semibold text-gray-900 leading-snug break-words">${escapeHtml(item.name)}</div>
+                            <div class="text-xs font-mono text-gray-500 mt-0.5">${escapeHtml(item.barcode)}</div>
+                        </td>
+                        <td class="py-3 px-2 text-right font-medium text-gray-700 whitespace-nowrap">
+                            ${formattedPrice}
+                        </td>
+                        <td class="py-3 px-2 text-center whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
+                                ${item.qty}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="startEditProduct('${item.id}')"
+                                    class="p-2 text-indigo-600 hover:bg-indigo-50 active:bg-indigo-100 rounded-lg transition" title="Редактировать">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                    </svg>
+                                </button>
+                                <button type="button" onclick="confirmDeleteProduct('${item.id}')"
+                                    class="p-2 text-red-600 hover:bg-red-50 active:bg-red-100 rounded-lg transition" title="Удалить">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Удаление одной позиции и полная очистка через кастомное модальное окно
+         */
+        function openConfirmModal(title, text, onConfirm) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalText').textContent = text;
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        window.confirmDeleteProduct = function(id) {
+            const prod = products.find(p => p.id === id);
+            if (!prod) return;
+            openConfirmModal(
+                'Удалить товар?',
+                `Вы действительно хотите удалить «${prod.name}» (${prod.barcode})?`,
+                () => {
+                    products = products.filter(p => p.id !== id);
+                    if (editingIdInput.value === id) resetForm();
+                    saveToStorage();
+                    renderTable();
+                    showToast('Позиция удалена', '🗑️');
+                }
+            );
+        };
+
+        /**
+         * Экспорт в CSV (UTF-8 с BOM для корректного открытия кириллицы в Excel)
+         */
+        function exportToCSV() {
+            if (products.length === 0) {
+                showToast('Таблица пуста — нечего экспортировать', '⚠️');
+                return;
+            }
+
+            // Используем точку с запятой ';' — стандартный разделитель для русского Excel
+            const headers = ['Код товара (штрих-код)', 'Название товара', 'Цена', 'Количество'];
+            const rows = products.map(p => {
+                // Оборачиваем штрих-код и текст в кавычки, чтобы Excel не превращал длинные числа в 4.6E+12
+                const safeBarcode = `"${String(p.barcode).replace(/"/g, '""')}"`;
+                const safeName = `"${String(p.name).replace(/"/g, '""')}"`;
+                const safePrice = p.price !== '' && p.price !== null ? String(p.price).replace('.', ',') : '';
+                const safeQty = String(p.qty);
+                return [safeBarcode, safeName, safePrice, safeQty].join(';');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `baza_tovarov_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Файл CSV скачан!', '📥');
+        }
+
+        /**
+         * Копирование в буфер обмена в формате TSV (через табуляцию) для вставки в Google Таблицы / Excel
+         */
+        function copyToClipboardTSV() {
+            if (products.length === 0) {
+                showToast('Таблица пуста — нечего копировать', '⚠️');
+                return;
+            }
+
+            const headers = ['Код товара', 'Название товара', 'Цена', 'Количество'];
+            const rows = products.map(p => {
+                const cleanBarcode = String(p.barcode).replace(/[\t\n\r]/g, ' ');
+                const cleanName = String(p.name).replace(/[\t\n\r]/g, ' ');
+                const cleanPrice = p.price !== '' && p.price !== null ? String(p.price).replace('.', ',') : '';
+                const cleanQty = String(p.qty);
+                return [cleanBarcode, cleanName, cleanPrice, cleanQty].join('\t');
+            });
+
+            const tsvText = [headers.join('\t'), ...rows].join('\n');
+
+            // Используем временный textarea + execCommand('copy') для максимальной совместимости на всех устройствах и iFrame
+            const textArea = document.createElement('textarea');
+            textArea.value = tsvText;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            textArea.style.top = '0';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('Скопировано! Вставьте (Ctrl+V) в Google Таблицы', '📋');
+                } else {
+                    showToast('Не удалось скопировать данные', '⚠️');
+                }
+            } catch (err) {
+                console.error('Ошибка копирования:', err);
+                showToast('Ошибка доступа к буферу обмена', '⚠️');
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        /**
+         * Вспомогательные функции
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function toggleClearBarcodeBtn() {
+            if (barcodeInput.value.length > 0) {
+                clearBarcodeBtn.classList.remove('hidden');
+            } else {
+                clearBarcodeBtn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Назначение всех обработчиков событий
+         */
+        function setupEventListeners() {
+            // Включение/выключение камеры (заодно разблокируем звук по клику пользователя)
+            toggleCameraBtn.addEventListener('click', () => {
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass && !audioCtx) {
+                        audioCtx = new AudioContextClass();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                } catch (e) {}
+
+                if (isScanning) {
+                    stopScanner();
+                } else {
+                    startScanner();
+                }
+            });
+
+            // Переключение камеры (задняя / фронтальная)
+            switchCameraBtn.addEventListener('click', async () => {
+                currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+                if (isScanning) {
+                    await stopScanner();
+                    await startScanner();
+                }
+            });
+
+            // Сканирование по фотографии
+            const photoScanInput = document.getElementById('photoScanInput');
+            document.getElementById('photoScanBtn').addEventListener('click', () => {
+                photoScanInput.click();
+            });
+            photoScanInput.addEventListener('change', handlePhotoScan);
+
+            // Модальное окно инструкции установки на главный экран
+            const installModal = document.getElementById('installModal');
+            document.getElementById('installHelpBtn').addEventListener('click', () => {
+                installModal.classList.remove('hidden');
+            });
+            document.getElementById('closeInstallModalBtn').addEventListener('click', () => {
+                installModal.classList.add('hidden');
+            });
+            document.getElementById('downloadSelfHtmlBtn').addEventListener('click', () => {
+                const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'skaner_baza_tovarov.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Файл skaner_baza_tovarov.html скачан!', '📥');
+            });
+
+            // Поле штрих-кода и кнопка очистки
+            barcodeInput.addEventListener('input', toggleClearBarcodeBtn);
+            clearBarcodeBtn.addEventListener('click', () => {
+                barcodeInput.value = '';
+                toggleClearBarcodeBtn();
+                barcodeInput.focus();
+            });
+
+            // Кнопки +/- для количества
+            document.getElementById('qtyMinusBtn').addEventListener('click', () => {
+                const val = parseInt(qtyInput.value, 10) || 1;
+                if (val > 1) qtyInput.value = val - 1;
+            });
+
+            document.getElementById('qtyPlusBtn').addEventListener('click', () => {
+                const val = parseInt(qtyInput.value, 10) || 1;
+                qtyInput.value = val + 1;
+            });
+
+            // Отправка формы и отмена редактирования
+            productForm.addEventListener('submit', handleFormSubmit);
+            cancelEditBtn.addEventListener('click', resetForm);
+
+            // Поиск по таблице
+            searchInput.addEventListener('input', renderTable);
+
+            // Экспорт и копирование
+            document.getElementById('exportCsvBtn').addEventListener('click', exportToCSV);
+            document.getElementById('copyTsvBtn').addEventListener('click', copyToClipboardTSV);
+
+            // Очистка всей базы
+            document.getElementById('clearAllBtn').addEventListener('click', () => {
+                if (products.length === 0) {
+                    showToast('База уже пуста', 'ℹ️');
+                    return;
+                }
+                openConfirmModal(
+                    'Очистить всю базу?',
+                    `Будут удалены все товары (${products.length} шт.). Это действие нельзя отменить.`,
+                    () => {
+                        products = [];
+                        saveToStorage();
+                        renderTable();
+                        resetForm();
+                        showToast('База товаров очищена', '🧹');
+                    }
+                );
+            });
+
+            // Кнопки модального окна подтверждения
+            document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+                closeConfirmModal();
+            });
+
+            // Кнопки модального окна дубликата штрих-кода
+            const dupModal = document.getElementById('duplicateModal');
+
+            document.getElementById('dupSumQtyBtn').addEventListener('click', () => {
+                if (!pendingProductData) return;
+                const index = products.findIndex(p => p.barcode === pendingProductData.barcode);
+                if (index !== -1) {
+                    products[index].qty += pendingProductData.qty;
+                    products[index].name = pendingProductData.name;
+                    if (pendingProductData.price !== '') {
+                        products[index].price = pendingProductData.price;
+                    }
+                    products[index].updatedAt = Date.now();
+                    // Поднимаем обновленный товар наверх списка
+                    const [updatedItem] = products.splice(index, 1);
+                    products.unshift(updatedItem);
+
+                    saveToStorage();
+                    renderTable();
+                    resetForm();
+                    showToast(`Количество обновлено (теперь ${updatedItem.qty} шт.)`, '➕');
+                }
+                pendingProductData = null;
+                dupModal.classList.add('hidden');
+            });
+
+            document.getElementById('dupOverwriteBtn').addEventListener('click', () => {
+                if (!pendingProductData) return;
+                const index = products.findIndex(p => p.barcode === pendingProductData.barcode);
+                if (index !== -1) {
+                    products[index] = {
+                        ...products[index],
+                        name: pendingProductData.name,
+                        price: pendingProductData.price,
+                        qty: pendingProductData.qty,
+                        updatedAt: Date.now()
+                    };
+                    saveToStorage();
+                    renderTable();
+                    resetForm();
+                    showToast('Данные товара перезаписаны', '🔄');
+                }
+                pendingProductData = null;
+                dupModal.classList.add('hidden');
+            });
+
+            document.getElementById('dupAddNewBtn').addEventListener('click', () => {
+                if (pendingProductData) {
+                    addNewProductRecord(pendingProductData);
+                }
+                pendingProductData = null;
+                dupModal.classList.add('hidden');
+            });
+
+            document.getElementById('dupCancelBtn').addEventListener('click', () => {
+                pendingProductData = null;
+                dupModal.classList.add('hidden');
+            });
+        }
+    </script>
+
+</body></html>
