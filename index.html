@@ -128,6 +128,8 @@
                     </svg>
                 </button>
             </div>
+            <!-- Компактный статус при ошибке доступа к камере -->
+            <div id="cameraStatus" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
 
             <form id="productForm" class="space-y-3.5">
                 <input type="hidden" id="editId" value="">
@@ -178,6 +180,192 @@
         </section>
 
         <!-- Выгрузка данных (перед списком товаров) -->
+        <section class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" id="exportCsvBtn"
+                    class="py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Скачать CSV (Excel)</span>
+                </button>
+
+                <button type="button" id="copySheetsBtn"
+                    class="py-3.5 px-4 bg-white hover:bg-gray-50 active:bg-gray-100 text-gray-800 font-semibold text-sm rounded-xl border border-gray-300 shadow-xs transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 shrink-0 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                    </svg>
+                    <span>Копировать для Google Таблиц</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Таблица базы товаров -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-3.5 border-b border-gray-200">
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Поиск по названию или штрих-коду..."
+                        class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider border-b border-gray-200">
+                            <th class="py-2.5 px-3.5 font-semibold">Штрих-код</th>
+                            <th class="py-2.5 px-3 font-semibold">Название товара</th>
+                            <th class="py-2.5 px-2.5 font-semibold text-right">Цена</th>
+                            <th class="py-2.5 px-3 font-semibold text-right">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+            </div>
+
+            <div id="emptyList" class="py-10 px-4 text-center text-sm text-gray-500">
+                Товаров пока нет. Отсканируйте или добавьте позицию выше.
+            </div>
+        </section>
+    </main>
+
+    <!-- Модальное окно обработки дубликата штрих-кода -->
+    <div id="duplicateModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-gray-900">Такой штрих-код уже есть</h3>
+            <p id="duplicateDesc" class="text-sm text-gray-600"></p>
+            <div class="space-y-2">
+                <button type="button" id="dupUpdatePriceBtn" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition">
+                    Обновить цену (<span id="dupNewPriceVal">0.00</span>)
+                </button>
+                <button type="button" id="dupOverwriteBtn" class="w-full py-3 px-4 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-sm rounded-xl transition">
+                    Перезаписать название и цену
+                </button>
+                <button type="button" id="dupNewRowBtn" class="w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm rounded-xl transition">
+                    Добавить отдельной строкой
+                </button>
+                <button type="button" id="dupCancelBtn" class="w-full py-2.5 px-4 text-gray-500 hover:text-gray-700 font-medium text-sm">
+                    Отмена
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 id="confirmTitle" class="text-lg font-bold text-gray-900">Подтверждение</h3>
+            <p id="confirmDesc" class="text-sm text-gray-600"></p>
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" id="confirmCancelBtn" class="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold text-sm rounded-xl transition">
+                    Отмена
+                </button>
+                <button type="button" id="confirmAcceptBtn" class="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition">
+                    Удалить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'shop_products_price_db_v1';
+        let items = [];
+        let qrScanner = null;
+        let scanningActive = false;
+        let facingMode = 'environment';
+        let lastCode = '';
+        let lastScanTime = 0;
+        let pendingDuplicate = null;
+        let onConfirmAction = null;
+        let audioContext = null;
+
+        // Ссылки на элементы интерфейса
+        const scannerContainer = document.getElementById('scannerContainer');
+        const cameraStatus = document.getElementById('cameraStatus');
+        const toggleScanBtn = document.getElementById('toggleScanBtn');
+        const toggleScanLabel = document.getElementById('toggleScanLabel');
+        const switchCameraBtn = document.getElementById('switchCameraBtn');
+
+        const productForm = document.getElementById('productForm');
+        const formHeading = document.getElementById('formHeading');
+        const editIdInput = document.getElementById('editId');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const barcodeInput = document.getElementById('barcodeInput');
+        const clearBarcodeBtn = document.getElementById('clearBarcodeBtn');
+        const nameInput = document.getElementById('nameInput');
+        const priceInput = document.getElementById('priceInput');
+        const saveBtnLabel = document.getElementById('saveBtnLabel');
+
+        const tableBody = document.getElementById('tableBody');
+        const emptyList = document.getElementById('emptyList');
+        const searchInput = document.getElementById('searchInput');
+        const totalCount = document.getElementById('totalCount');
+
+        // Инициализация приложения при загрузке DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                loadItems();
+                renderItems();
+                bindEvents();
+            } catch (err) {
+                console.error('Ошибка инициализации:', err);
+                showToast('Ошибка запуска приложения', '⚠️');
+            }
+        });
+
+        // Разблокировка Web Audio API по пользовательскому действию
+        function unlockAudio() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!audioContext) {
+                    audioContext = new AudioCtx();
+                }
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+            } catch (err) {
+                console.warn('Web Audio API недоступен:', err);
+            }
+        }
+
+        // Звуковой сигнал подтверждения считывания штрих-кода
+        function playBeepSound() {
+            try {
+                unlockAudio();
+                if (!audioContext) return;
+
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1050, audioContext.currentTime);
+                gain.gain.setValueAtTime(0.18, audioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.14);
+
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.start();
+                osc.stop(audioContext.currentTime + 0.15);
+            } catch (err) {
+                console.warn('Ошибка воспроизведения звука:', err);
+            }
+        }
+
+        // Вибрация при считывании кода на телефоне
+        function triggerVibration() {
+            try {
+                if (navigator.vibrate) {
+                    navigator.vibrate(70);
+                }
+            } catch (err) {}
+        }
+
+        // Всплывающее уведомление
+        let toastTimer = null;
+        function showToast(text, icon ыгрузка данных (перед списком товаров) -->
         <section class="space-y-2.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button type="button" id="exportCsvBtn"
